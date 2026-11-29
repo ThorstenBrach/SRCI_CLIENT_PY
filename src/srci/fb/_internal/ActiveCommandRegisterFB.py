@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Any
 
 from srci.types import iec as _iec
 from srci.fb._internal.BaseFBs.RobotLibraryLogFB import RobotLibraryLogFB
-from srci.functions.Convert.Misc import ByteToFragmentAction, CombineBytesToUint, GetHalfeByteLo
+from srci.functions.Convert.Misc import ByteToFragmentAction, CombineBytesToUint, CombineHalfBytes, GetHalfeByteHi, GetHalfeByteLo
 from srci.functions.Convert.TO_STRING.CMD_MESSAGE_STATE_TO_STRING import CMD_MESSAGE_STATE_TO_STRING
 from srci.functions.Convert.TO_STRING.CMD_TYPE_TO_STRING import CMD_TYPE_TO_STRING
 from srci.functions.Swap.SwapUint import SwapUint
@@ -100,9 +100,10 @@ class ActiveCommandRegisterFB(RobotLibraryLogFB):
         self._seqExecMode: ExecutionMode = ExecutionMode.SEQUENCE_PRIMARY
         # state of the response of the entry
         self._seqState: CmdMessageState = CmdMessageState.EMPTY
-        # VAR_OUTPUT
-        # number of resets of the register (running commands report 16#8617)
-        self.ResetCount: int = 0
+        # loop index of the reset
+        self._clrIdx: int = 0
+        # error response 16#8617 for the commands still processed at the reset
+        self._clrRsp: AxesGroupAcyclicAcrEntryRspBuffer = AxesGroupAcyclicAcrEntryRspBuffer()
 
     def __call__(self, *, Register: _iec.IecArray[AxesGroupAcyclicAcrEntry] | None = None, SystemTime: SystemTime | None = None, RegisterSize: int | None = None, InternalLogger: IMessageLogger | None = None, ExternalLogger: IMessageLogger | None = None, LogLevel: Severity | None = None) -> None:
         if Register is not None:
@@ -387,9 +388,20 @@ class ActiveCommandRegisterFB(RobotLibraryLogFB):
         return RemoveCmd
 
     def Reset(self) -> None:  # PUBLIC
+        # commands still processed end with 16#8617 'AxesGroup cleared during execution' (table 7-1),
+        # given to the block like an error response of the RC (state ERROR, severity ERROR)
+        for self._clrIdx in range(1, self.RegisterSize + 1):
+            if self.Register[self._clrIdx].State == ActiveCommandRegisterState.IS_PROCESSING and self.Register[self._clrIdx].pCommandFB is not None:
+                SysDepMemSet(pDest=ADR(self, '_clrRsp', _iec.StructType(AxesGroupAcyclicAcrEntryRspBuffer)), Value=0, DataLen=type_size(_iec.StructType(AxesGroupAcyclicAcrEntryRspBuffer)))
+                # ParSeq of the command, state ERROR (15)
+                self._clrRsp.Payload[0] = CombineHalfBytes(HalfByteHi=GetHalfeByteHi(Value=self.Register[self._clrIdx].Command[self.ACTIVE_CMD].Payload[3]), HalfByteLo=15)
+                # severity ERROR (28), AlarmMessageCode 16#8617
+                self._clrRsp.Payload[1] = 28
+                self._clrRsp.Payload[2] = 134
+                self._clrRsp.Payload[3] = 23
+                self._clrRsp.PayloadLen = 4
+                self.Register[self._clrIdx].pCommandFB.CallBack(RspData=self._clrRsp, Timestamp=self.SystemTime)
         SysDepMemSet(pDest=ADR(self, 'Register', _iec.ArrayType(1, _iec.Param('ACTIVE_CMD_REGISTER_ENTRIES_MAX'), _iec.StructType(AxesGroupAcyclicAcrEntry))), Value=0, DataLen=type_size(_iec.ArrayType(1, _iec.Param('ACTIVE_CMD_REGISTER_ENTRIES_MAX'), _iec.StructType(AxesGroupAcyclicAcrEntry))))
-        # the running commands detect the reset by the counter (16#8617)
-        self.ResetCount = wrap(self.ResetCount + 1, 'UDINT')
 
         self.CurrentAcrUsageCount = 0
         self.CurrentAcrUsagePercent = 0.0

@@ -144,8 +144,6 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         self._axesGroupAdr: Ptr | None = None
         # _axesGroupAdr is valid
         self._axesGroupStored: bool = False
-        # reset counter of the ACR when the command was added
-        self._acrResetCount: int = 0
 
     def __call__(self, *, Name: str | None = None, ExecMode: ExecutionMode | None = None, Priority: PriorityLevel | None = None, AxesGroup: AxesGroup | None = None, InternalLogger: IMessageLogger | None = None, ExternalLogger: IMessageLogger | None = None, LogLevel: Severity | None = None) -> None:
         if Name is not None:
@@ -178,16 +176,6 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         elif not self._axesGroupStored:
             self._axesGroupAdr = ADR(self, 'AxesGroup', _iec.StructType(AxesGroup))
             self._axesGroupStored = True
-            # reset counter of the ACR when the command was added
-            self._acrResetCount = self.AxesGroup.Acyclic.ActiveCommandRegister.ResetCount
-
-        # the ACR was reset while the command was running (RobotTask disabled or
-        # re-initialized): the command is gone on the RC as well (16#8617, table 7-1)
-        if ((self._uniqueID != 0 and self._axesGroupStored) and (not self.Error)) and self._acrResetCount != self.AxesGroup.Acyclic.ActiveCommandRegister.ResetCount:
-            self.SetError(ErrorID=RobotLibraryErrorIdEnum.ERR_AXESGROUP_CLEARED, Overwrite=True)
-            # Create log entry
-            self.CreateLogMessagePara1(Timestamp=self.AxesGroup.State.SystemTime, MessageType=MessageType.CMD, Severity=Severity.ERROR, MessageCode=self.ErrorID, MessageText='AxesGroup cleared while {1} was running', Para1=self.MyType)
-            self.OnUpdateStateFlags(State=CmdMessageState.ERROR)
 
         self.OnCall(AxesGroup=self.AxesGroup)
         self.OnExecRun(AxesGroup=self.AxesGroup)
