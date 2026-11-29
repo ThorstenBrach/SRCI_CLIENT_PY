@@ -6,6 +6,40 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 The version follows the SRCI profile: 1.5.x is the client for the profile V1.5 (specification
 V1.5.9); the last digit counts the releases of the client.
 
+## [Unreleased]
+
+Follows the PLC library 1.5.8.0 (in development).
+
+### Changed (behaviour - please check your programs)
+- Motion commands start with `ConfigMode` SAME (shoulder, elbow, wrist) and `TurnMode` FREE, the
+  defaults of the specification (table 6-265); before 0 = use config / use TurnNumber. Set both
+  explicitly if your program relied on the old start values.
+- A change of `ProcessingMode` / `SequenceFlag` while a command runs is reported (spec 5.5.12):
+  continuous and trigger modes give InfoID 16#6650 (not applied), a new rising edge of `Execute`
+  WarningID 16#7606 / 16#7607 or InfoID 16#6651 / 16#6652; a command executed once (also motion
+  commands) ends with error 16#8609. DEACTIVATE + new edge ends a command as before.
+- A command that runs while the RobotTask resets the active command register (disable,
+  re-initialization) ends at once with 16#8617 "AxesGroup cleared during execution".
+- More than 15 stopping commands (GroupStop, GroupInterrupt) within one cycle are the fatal error
+  16#9001: the RobotTask tells the RC (telegram control CLIENT_ERROR) and must be enabled again.
+- Tool, frame and load numbers of the commands are checked against the RC only, not against
+  `TOOL_MAX` / `FRAME_MAX` / `LOAD_MAX` of the client.
+- The RC state "connection lost" (173) is reported as 16#8AAD.
+- Two active commands of one sequence while the robot is not blending give warning 16#7051, more
+  than two the error 16#8009 of the RobotTask.
+
+### Fixed
+- `WorkAreas` / `LoadData` not starting at index 0 report their own warning (16#7027 / 16#7021).
+- Tool 0 (flange) and frame 0 (world) are `Available` once the RobotTask is initialized.
+- ReadActualPositionCyclic with only the extended position reads the position as well (InfoID
+  16#6002 / 16#6003).
+- ExchangeConfiguration: new outputs `SafeReferencingRequired` / `SafeReferencingRequiredSoon`
+  (also in `UserData`); `ConstantVelocitySupported` is no longer set by these bits.
+- A data set enabled for synchronization that the RC does not support does not make the
+  RobotTask synchronized.
+- Optional cyclic data that leave no room for the telegram sequence give 16#80A6 at the start-up
+  instead of a start-up that never ends.
+
 ## [1.5.2] - 2026-11-15
 
 Generated from the PLC library 1.5.7.0. First release in this repository (the earlier releases were

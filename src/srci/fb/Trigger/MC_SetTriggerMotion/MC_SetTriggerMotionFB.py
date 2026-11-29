@@ -44,7 +44,7 @@ from srci.functions.Convert.TO_STRING.TRIGGER_CONDITION_TO_STRING import TRIGGER
 from srci.functions.Convert.TO_STRING.VALID_REAL_TO_STRING import VALID_REAL_TO_STRING
 from srci.iec.conv import DINT_TO_STRING, INT_TO_STRING, REAL_TO_STRING, SINT_TO_STRING, UDINT_TO_DINT, USINT_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepIsValidReal, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, copy_into, copy_value, trunc_str, wrap
-from srci.types import CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, SetTriggerMotionOutCmd, SetTriggerMotionParCmd, SetTriggerMotionRecvData, SetTriggerMotionSendData, Severity, SystemTime, TriggerCondition
+from srci.types import CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, SetTriggerMotionOutCmd, SetTriggerMotionParCmd, SetTriggerMotionRecvData, SetTriggerMotionSendData, Severity, SystemTime, TriggerCondition
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -439,6 +439,10 @@ class MC_SetTriggerMotionFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = self.ProcessingMode
+        self._ctxActualSequenceFlag = SequenceFlag.NO_SEQUENCE
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

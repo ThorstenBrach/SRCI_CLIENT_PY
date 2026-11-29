@@ -43,7 +43,7 @@ from srci.functions.Convert.TO_STRING.PROCESSING_MODE_TO_STRING import PROCESSIN
 from srci.functions.Convert.TO_STRING.REFERENCE_TYPE_TO_STRING import REFERENCE_TYPE_TO_STRING
 from srci.iec.conv import BYTE_TO_STRING, DINT_TO_STRING, INT_TO_STRING, REAL_TO_STRING, SINT_TO_STRING, USINT_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, copy_into, copy_value, trunc_str, wrap
-from srci.types import CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, ReadActualForceOutCmd, ReadActualForceParCmd, ReadActualForceRecvData, ReadActualForceSendData, ReferenceType, RobotLibraryConstants, RobotLibraryErrorIdEnum, Severity, SystemTime
+from srci.types import CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, ReadActualForceOutCmd, ReadActualForceParCmd, ReadActualForceRecvData, ReadActualForceSendData, ReferenceType, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -206,7 +206,8 @@ class MC_ReadActualForceFB(RobotLibraryBaseExecuteFB):
             return CheckParameterValid
 
         # Check ParCmd.ToolNo valid ?
-        if ((self.ParCmd.ToolNo < 0 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex) or self.ParCmd.ToolNo > AxesGroup.State.UnifiedToolIndex:
+        # not limited by the PLC arrays (ToolNo available on the RC)
+        if (self.ParCmd.ToolNo < 0 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -222,7 +223,8 @@ class MC_ReadActualForceFB(RobotLibraryBaseExecuteFB):
             return CheckParameterValid
 
         # Check ParCmd.FrameNo valid ?
-        if ((self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex) or self.ParCmd.FrameNo > AxesGroup.State.UnifiedFrameIndex:
+        # not limited by the PLC arrays (FrameNo available on the RC)
+        if (self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -465,6 +467,10 @@ class MC_ReadActualForceFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = self.ProcessingMode
+        self._ctxActualSequenceFlag = SequenceFlag.NO_SEQUENCE
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

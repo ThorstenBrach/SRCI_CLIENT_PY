@@ -49,7 +49,7 @@ from srci.functions.Convert.TO_STRING.REFERENCE_TYPE_TO_STRING import REFERENCE_
 from srci.functions.Convert.TO_STRING.VALID_REAL_TO_STRING import VALID_REAL_TO_STRING
 from srci.iec.conv import BYTE_TO_STRING, DINT_TO_STRING, INT_TO_STRING, REAL_TO_STRING, SINT_TO_STRING, UINT_TO_STRING, USINT_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepIsValidReal, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, copy_into, copy_value, trunc_str, wrap
-from srci.types import ArmConfigElbow, ArmConfigShoulder, ArmConfigWrist, CmdMessageState, CmdType, ExecutionMode, MessageType, MoveSuperImposedOutCmd, MoveSuperImposedParCmd, MoveSuperImposedRecvData, MoveSuperImposedSendData, PriorityLevel, ProcessingMode, ProcessingModeEnum, ReferenceType, RobotLibraryConstants, RobotLibraryErrorIdEnum, Severity, SystemTime
+from srci.types import ArmConfigElbow, ArmConfigShoulder, ArmConfigWrist, CmdMessageState, CmdType, ExecutionMode, MessageType, MoveSuperImposedOutCmd, MoveSuperImposedParCmd, MoveSuperImposedRecvData, MoveSuperImposedSendData, PriorityLevel, ProcessingMode, ProcessingModeEnum, ReferenceType, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -423,7 +423,8 @@ class MC_MoveSuperImposedFB(RobotLibraryBaseExecuteFB):
             return CheckParameterValid
 
         # Check ParCmd.ToolNo valid ?
-        if ((self.ParCmd.ToolNo < 0 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex) or self.ParCmd.ToolNo > AxesGroup.State.UnifiedToolIndex:
+        # not limited by the PLC arrays (ToolNo available on the RC)
+        if (self.ParCmd.ToolNo < 0 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -439,7 +440,8 @@ class MC_MoveSuperImposedFB(RobotLibraryBaseExecuteFB):
             return CheckParameterValid
 
         # Check ParCmd.FrameNo valid ?
-        if ((self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex) or self.ParCmd.FrameNo > AxesGroup.State.UnifiedFrameIndex:
+        # not limited by the PLC arrays (FrameNo available on the RC)
+        if (self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -974,6 +976,10 @@ class MC_MoveSuperImposedFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = self.ProcessingMode
+        self._ctxActualSequenceFlag = SequenceFlag.NO_SEQUENCE
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

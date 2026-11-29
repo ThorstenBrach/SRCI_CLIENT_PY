@@ -42,7 +42,7 @@ from srci.functions.Swap.SwapUint import SwapUint
 from srci.iec.conv import DINT_TO_REAL, DINT_TO_STRING, DINT_TO_UINT, REAL_TO_STRING, UINT_TO_STRING
 from srci.iec.rt import ADR, ADR_ELEM, ADR_VALUE, SysDepMemCpy, SysDepMemSet, copy_into, mem_read, st_for_end, type_size, wrap
 from srci.iec.standard import R_TRIG
-from srci.types import ActiveCommandRegisterState, AlarmMessage, AxesGroupAcyclicAcrEntry, AxesGroupAcyclicAcrEntryCmdBuffer, AxesGroupAcyclicAcrEntryRspBuffer, BufferStateCmd, BufferStateRsp, CmdMessageState, CmdType, FragmentAction, MessageType, RobotLibraryConstants, RobotLibraryErrorIdEnum, RobotLibraryParameter, Severity, SystemTime, TelegramRobToPlcFragment
+from srci.types import ActiveCommandRegisterState, AlarmMessage, AxesGroupAcyclicAcrEntry, AxesGroupAcyclicAcrEntryCmdBuffer, AxesGroupAcyclicAcrEntryRspBuffer, BufferStateCmd, BufferStateRsp, CmdMessageState, CmdType, ExecutionMode, FragmentAction, MessageType, RobotLibraryConstants, RobotLibraryErrorIdEnum, RobotLibraryParameter, Severity, SystemTime, TelegramRobToPlcFragment
 
 if TYPE_CHECKING:
     from srci.fb._internal.BaseFBs.RobotLibraryBaseFB import RobotLibraryBaseFB
@@ -88,6 +88,21 @@ class ActiveCommandRegisterFB(RobotLibraryLogFB):
         self.PRIORITY_IDX: int = 3
         # bitmask to mask the priority out of the halfbyte
         self.PRIORITY_BIT_MASK: int = 15
+        # VAR_OUTPUT
+        # active commands of the primary sequence
+        self.ActivePrimaryCmds: int = 0
+        # active commands of the secondary sequence
+        self.ActiveSecondaryCmds: int = 0
+        # VAR
+        # loop index for the active commands
+        self._seqIdx: int = 0
+        # execution mode of the command of the entry
+        self._seqExecMode: ExecutionMode = ExecutionMode.SEQUENCE_PRIMARY
+        # state of the response of the entry
+        self._seqState: CmdMessageState = CmdMessageState.EMPTY
+        # VAR_OUTPUT
+        # number of resets of the register (running commands report 16#8617)
+        self.ResetCount: int = 0
 
     def __call__(self, *, Register: _iec.IecArray[AxesGroupAcyclicAcrEntry] | None = None, SystemTime: SystemTime | None = None, RegisterSize: int | None = None, InternalLogger: IMessageLogger | None = None, ExternalLogger: IMessageLogger | None = None, LogLevel: Severity | None = None) -> None:
         if Register is not None:
@@ -311,6 +326,18 @@ class ActiveCommandRegisterFB(RobotLibraryLogFB):
             # Create log entry
             self.CreateLogMessagePara4(Timestamp=self.SystemTime, MessageType=MessageType.CMD, Severity=Severity.WARNING, MessageCode=0, MessageText='ACR Register usage has reached the warning limit ({1}): {2}/{3} = {4}%', Para1=REAL_TO_STRING(RobotLibraryParameter.ACR_USAGE_WARNING_LIMIT), Para2=DINT_TO_STRING(self.CurrentAcrUsageCount), Para3=DINT_TO_STRING(self.RegisterSize), Para4=REAL_TO_STRING(self.CurrentAcrUsagePercent))
 
+        # active commands of the primary and the secondary sequence (RobotTask: 16#7051 / 16#8009)
+        self.ActivePrimaryCmds = 0
+        self.ActiveSecondaryCmds = 0
+        for self._seqIdx in range(1, self.RegisterSize + 1):
+            self._seqState = CmdMessageState(GetHalfeByteLo(Value=self.Register[self._seqIdx].Response[self.ACTIVE_CMD].Payload[0]))
+            if self.Register[self._seqIdx].State == ActiveCommandRegisterState.IS_PROCESSING and self._seqState == CmdMessageState.ACTIVE:
+                self._seqExecMode = ExecutionMode(GetHalfeByteLo(Value=self.Register[self._seqIdx].Command[self.ACTIVE_CMD].Payload[2]))
+                if self._seqExecMode == ExecutionMode.SEQUENCE_PRIMARY or self._seqExecMode == ExecutionMode.SEQUENCE_ABORT_OTHERS_PRIMARY:
+                    self.ActivePrimaryCmds = self.ActivePrimaryCmds + 1
+                elif self._seqExecMode == ExecutionMode.SEQUENCE_SECONDARY or self._seqExecMode == ExecutionMode.SEQUENCE_ABORT_OTHERS_SECONDARY:
+                    self.ActiveSecondaryCmds = self.ActiveSecondaryCmds + 1
+
     def OnOnlineChange(self, *, UniqueID: int = 0, pCommandFB: RobotLibraryBaseFB | None = None) -> int:  # PUBLIC
         OnOnlineChange: int = 0
         # internal index for loops
@@ -361,6 +388,8 @@ class ActiveCommandRegisterFB(RobotLibraryLogFB):
 
     def Reset(self) -> None:  # PUBLIC
         SysDepMemSet(pDest=ADR(self, 'Register', _iec.ArrayType(1, _iec.Param('ACTIVE_CMD_REGISTER_ENTRIES_MAX'), _iec.StructType(AxesGroupAcyclicAcrEntry))), Value=0, DataLen=type_size(_iec.ArrayType(1, _iec.Param('ACTIVE_CMD_REGISTER_ENTRIES_MAX'), _iec.StructType(AxesGroupAcyclicAcrEntry))))
+        # the running commands detect the reset by the counter (16#8617)
+        self.ResetCount = wrap(self.ResetCount + 1, 'UDINT')
 
         self.CurrentAcrUsageCount = 0
         self.CurrentAcrUsagePercent = 0.0

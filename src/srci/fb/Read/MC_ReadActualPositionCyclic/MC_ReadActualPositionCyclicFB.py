@@ -39,7 +39,7 @@ from srci.fb._internal.BaseFBs.RobotLibraryBaseEnableFB import RobotLibraryBaseE
 from srci.functions.Common import SetTimeout
 from srci.iec.conv import BOOL_TO_STRING, INT_TO_STRING
 from srci.iec.rt import ADR, SysDepMemCmp, SysDepMemSet, copy_into, trunc_str
-from srci.types import ExecutionMode, MessageType, PriorityLevel, ReadActualPositionCyclicOutCmd, ReadActualPositionCyclicParCmd, RobotLibraryConstants, RobotLibraryErrorIdEnum, RobotLibraryWarningIdEnum, Severity
+from srci.types import ExecutionMode, MessageType, PriorityLevel, ReadActualPositionCyclicOutCmd, ReadActualPositionCyclicParCmd, RobotLibraryConstants, RobotLibraryErrorIdEnum, RobotLibraryInfoIdEnum, RobotLibraryWarningIdEnum, Severity
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -61,6 +61,8 @@ class MC_ReadActualPositionCyclicFB(RobotLibraryBaseEnableFB):
         # VAR
         # internal copy of command parameter
         self._parCmd: ReadActualPositionCyclicParCmd = ReadActualPositionCyclicParCmd()
+        # copy of the input ParCmd (_parCmd can have the base position added)
+        self._parCmdInput: ReadActualPositionCyclicParCmd = ReadActualPositionCyclicParCmd()
 
     def __call__(self, *, ParCmd: ReadActualPositionCyclicParCmd | None = None, Enable: bool | None = None, Name: str | None = None, ExecMode: ExecutionMode | None = None, Priority: PriorityLevel | None = None, AxesGroup: AxesGroup | None = None, InternalLogger: IMessageLogger | None = None, ExternalLogger: IMessageLogger | None = None, LogLevel: Severity | None = None) -> None:
         if ParCmd is not None:
@@ -104,7 +106,7 @@ class MC_ReadActualPositionCyclicFB(RobotLibraryBaseEnableFB):
             return CheckParameterChanged
 
         # compare memory
-        self._parameterChanged = SysDepMemCmp(pData1=ADR(self, 'ParCmd', _iec.StructType(ReadActualPositionCyclicParCmd)), pData2=ADR(self, '_parCmd', _iec.StructType(ReadActualPositionCyclicParCmd)), DataLen=8) != RobotLibraryConstants.OK
+        self._parameterChanged = SysDepMemCmp(pData1=ADR(self, 'ParCmd', _iec.StructType(ReadActualPositionCyclicParCmd)), pData2=ADR(self, '_parCmdInput', _iec.StructType(ReadActualPositionCyclicParCmd)), DataLen=8) != RobotLibraryConstants.OK
 
         # check parameter valid ?
         self._parameterValid = self.CheckParameterValid(AxesGroup=AxesGroup)
@@ -121,6 +123,15 @@ class MC_ReadActualPositionCyclicFB(RobotLibraryBaseEnableFB):
             self.Enabled = False
             # update internal copy of parameters
             copy_into(self._parCmd, self.ParCmd)
+            # the extended position cannot be read without the position -> the position is read
+            # as well (spec 6.1.6.2; InfoID 16#6002 / 16#6003 as for the RobotTask, table 7-4 has no WarningID)
+            copy_into(self._parCmdInput, self.ParCmd)
+            if self._parCmd.ReadCartesianPositionExt and (not self._parCmd.ReadCartesianPosition):
+                self._parCmd.ReadCartesianPosition = True
+                self.SetInfo(InfoID=RobotLibraryInfoIdEnum.INFO_RECV_EXT_CART_POS_NOT_USABLE_WITH_RECV_CART_POS, Overwrite=True)
+            if self._parCmd.ReadJointPositionExt and (not self._parCmd.ReadJointPosition):
+                self._parCmd.ReadJointPosition = True
+                self.SetInfo(InfoID=RobotLibraryInfoIdEnum.INFO_RECV_EXT_JOINT_POS_NOT_USABLE_WITH_RECV_JOINT_POS, Overwrite=True)
             # update tool number
             AxesGroup.Cyclic.PlcToRob.ToolNo = self._parCmd.ToolNo
             # update frame number
@@ -155,7 +166,8 @@ class MC_ReadActualPositionCyclicFB(RobotLibraryBaseEnableFB):
             return CheckParameterValid
 
         # Check ParCmd.ToolNo valid ?
-        if ((self.ParCmd.ToolNo < -1 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex) or self.ParCmd.ToolNo > AxesGroup.State.UnifiedToolIndex:
+        # not limited by the PLC arrays (ToolNo available on the RC)
+        if (self.ParCmd.ToolNo < -1 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -171,7 +183,8 @@ class MC_ReadActualPositionCyclicFB(RobotLibraryBaseEnableFB):
             return CheckParameterValid
 
         # Check ParCmd.FrameNo valid ?
-        if ((self.ParCmd.FrameNo < -1 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex) or self.ParCmd.FrameNo > AxesGroup.State.UnifiedFrameIndex:
+        # not limited by the PLC arrays (FrameNo available on the RC)
+        if (self.ParCmd.FrameNo < -1 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -279,6 +292,15 @@ class MC_ReadActualPositionCyclicFB(RobotLibraryBaseEnableFB):
                         SysDepMemSet(pDest=ADR(self, 'OutCmd', _iec.StructType(ReadActualPositionCyclicOutCmd)), Value=0, DataLen=226)
                         # apply command parameter
                         copy_into(self._parCmd, self.ParCmd)
+                        # the extended position cannot be read without the position -> the position is read
+                        # as well (spec 6.1.6.2; InfoID 16#6002 / 16#6003 as for the RobotTask, table 7-4 has no WarningID)
+                        copy_into(self._parCmdInput, self.ParCmd)
+                        if self._parCmd.ReadCartesianPositionExt and (not self._parCmd.ReadCartesianPosition):
+                            self._parCmd.ReadCartesianPosition = True
+                            self.SetInfo(InfoID=RobotLibraryInfoIdEnum.INFO_RECV_EXT_CART_POS_NOT_USABLE_WITH_RECV_CART_POS, Overwrite=True)
+                        if self._parCmd.ReadJointPositionExt and (not self._parCmd.ReadJointPosition):
+                            self._parCmd.ReadJointPosition = True
+                            self.SetInfo(InfoID=RobotLibraryInfoIdEnum.INFO_RECV_EXT_JOINT_POS_NOT_USABLE_WITH_RECV_JOINT_POS, Overwrite=True)
                         # set parameter
                         AxesGroup.Cyclic.PlcToRob.ToolNo = self._parCmd.ToolNo
                         AxesGroup.Cyclic.PlcToRob.FrameNo = self._parCmd.FrameNo

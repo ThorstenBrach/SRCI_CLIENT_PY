@@ -76,8 +76,8 @@ from srci.functions.Convert.TO_STRING.SYNC_TIME_TO_STRING import SYNC_TIME_TO_ST
 from srci.functions.Convert.TO_STRING.TELEGRAM_CONTROL_TO_STRING import TELEGRAM_CONTROL_TO_STRING
 from srci.functions.Convert.TO_STRING.TELEGRAM_STATE_TO_STRING import TELEGRAM_STATE_TO_STRING
 from srci.functions.Convert.TO_STRING.WORD_TO_STRING_BIN import WORD_TO_STRING_BIN
-from srci.iec.conv import BYTE_TO_SINT, DINT_TO_STRING, DINT_TO_UDINT, DINT_TO_UINT, DINT_TO_USINT, INT_TO_BYTE, INT_TO_SINT, SINT_TO_BYTE, SINT_TO_INT, TIME_TO_STRING, TIME_TO_UINT, UDINT_TO_STRING, UINT_TO_DINT, UINT_TO_STRING
-from srci.iec.rt import ADR, ADR_ELEM, CONCAT, LIMIT, LOWER_BOUND, MIN, StaticVar, SysDepMemCmp, UPPER_BOUND, array_type, bit, copy_into, ptr_eq, set_bit, st_for_end, trunc_str, wrap
+from srci.iec.conv import BYTE_TO_DINT, BYTE_TO_SINT, BYTE_TO_STRING, DINT_TO_BYTE, DINT_TO_STRING, DINT_TO_UDINT, DINT_TO_UINT, DINT_TO_USINT, INT_TO_BYTE, INT_TO_SINT, SINT_TO_BYTE, SINT_TO_INT, TIME_TO_STRING, TIME_TO_UINT, UDINT_TO_STRING, UINT_TO_DINT, UINT_TO_STRING
+from srci.iec.rt import ADR, ADR_ELEM, CONCAT, LIMIT, LOWER_BOUND, MAX, MIN, StaticVar, SysDepMemCmp, UPPER_BOUND, array_type, bit, copy_into, ptr_eq, set_bit, st_for_end, trunc_str, wrap
 from srci.iec.standard import F_TRIG, R_TRIG, TON
 from srci.types import AxesGroupAcyclicAcrEntryCmdBuffer, AxesGroupStateDataChanged, BufferStateCmd, CmdType, ComDirection, ControlHalfByte, DefaultDynamics, ExecutionMode, FragmentAction, Frame, Load, MessageType, PriorityLevel, RaSequenceState, ReferenceDynamics, RobotLibraryConstants, RobotLibraryErrorIdEnum, RobotLibraryInfoIdEnum, RobotLibraryParameter, RobotLibraryWarningIdEnum, RobotTaskParCfg, RobotWorkArea, SWLimits, SequenceFlag, SequenceFlagEnum, Severity, SyncMode, SyncTime, SystemTime, Telegram, TelegramState, Tool
 
@@ -394,6 +394,13 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
         # VAR CONSTANT
         # number of RobotTask instances whose telegram buffers are checked
         self.PERIPHERY_ENTRIES: int = 16
+        # VAR
+        # value of the stop counter FastStop in the previous cycle
+        self._fastStopSent: int = 0
+        # stopping commands within this cycle
+        self._fastStopDelta: int = 0
+        # fatal error of the client, the RobotTask must be reinitialized (16#9001)
+        self._fatalError: bool = False
         # VAR_INST of HandleAliveBit
         self._HandleAliveBit_First: bool = True
         # VAR_INST of HandleInvalidFrames
@@ -1468,6 +1475,8 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
             AxesGroup.Parameter.Rob.Parameter.AcceleratingSupported = self._exchangeConfiguration.OutCmd.AcceleratingSupported
             AxesGroup.Parameter.Rob.Parameter.DecceleratingSupported = self._exchangeConfiguration.OutCmd.DecceleratingSupported
             AxesGroup.Parameter.Rob.Parameter.ConstantVelocitySupported = self._exchangeConfiguration.OutCmd.ConstantVelocitySupported
+            AxesGroup.Parameter.Rob.Parameter.SafeReferencingRequired = self._exchangeConfiguration.OutCmd.SafeReferencingRequired
+            AxesGroup.Parameter.Rob.Parameter.SafeReferencingRequiredSoon = self._exchangeConfiguration.OutCmd.SafeReferencingRequiredSoon
             AxesGroup.Parameter.Rob.Parameter.RCWorkingHours = self._exchangeConfiguration.OutCmd.RCWorkingHours
         elif self._stepCmd > 0:
             # while the RobotTask initializes, use the configuration taken at the enable
@@ -1736,6 +1745,16 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
         # flag that indicates that the reference dynamice are synchronized or deactivated
         _InSyncReferenceDynamicOk: bool = False
 
+        # index 0 of tools and frames is fixed on the RC (flange / world, see) and is never
+        # synchronized -> available as soon as the RobotTask is initialized or synchronized
+        if AxesGroup.State.Initialized or AxesGroup.State.Synchronized:
+            # set tool available
+            if LOWER_BOUND(ToolData) == 0:
+                ToolData[0].Available = True
+            # set frame available
+            if LOWER_BOUND(FrameData) == 0:
+                FrameData[0].Available = True
+
         self.HandleSyncToolData(AxesGroup=AxesGroup, ToolData=ToolData)
         self.HandleSyncFrameData(AxesGroup=AxesGroup, FrameData=FrameData)
         self.HandleSyncLoadData(AxesGroup=AxesGroup, LoadData=LoadData)
@@ -1746,7 +1765,7 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
         self.HandleSyncWorkArea(AxesGroup=AxesGroup, WorkAreas=WorkAreas)
 
         # check any synchronisation activated ?
-        _dataEnableSyncAny = (((((AxesGroup.State.DataEnableSync.EnableSyncFrame or AxesGroup.State.DataEnableSync.EnableSyncTool) or AxesGroup.State.DataEnableSync.EnableSyncLoad) or AxesGroup.State.DataEnableSync.EnableSyncWorkArea) or AxesGroup.State.DataEnableSync.EnableSyncSWLimits) or AxesGroup.State.DataEnableSync.EnableSyncDefaultDynamics) or AxesGroup.State.DataEnableSync.EnableSyncReferenceDynamics
+        _dataEnableSyncAny = (((((AxesGroup.State.DataEnableSync.EnableSyncFrame and (AxesGroup.State.RobotData.RCSupportedFunctions.ReadFrameData and AxesGroup.State.RobotData.RCSupportedFunctions.WriteFrameData) or (AxesGroup.State.DataEnableSync.EnableSyncTool and (AxesGroup.State.RobotData.RCSupportedFunctions.ReadToolData and AxesGroup.State.RobotData.RCSupportedFunctions.WriteToolData))) or (AxesGroup.State.DataEnableSync.EnableSyncLoad and (AxesGroup.State.RobotData.RCSupportedFunctions.ReadLoadData and AxesGroup.State.RobotData.RCSupportedFunctions.WriteLoadData))) or (AxesGroup.State.DataEnableSync.EnableSyncWorkArea and (AxesGroup.State.RobotData.RCSupportedFunctions.ReadWorkArea and AxesGroup.State.RobotData.RCSupportedFunctions.WriteWorkArea))) or (AxesGroup.State.DataEnableSync.EnableSyncSWLimits and (AxesGroup.State.RobotData.RCSupportedFunctions.ReadRobotSWLimits and AxesGroup.State.RobotData.RCSupportedFunctions.WriteRobotSWLimits))) or (AxesGroup.State.DataEnableSync.EnableSyncDefaultDynamics and (AxesGroup.State.RobotData.RCSupportedFunctions.ReadRobotDefaultDynamics and AxesGroup.State.RobotData.RCSupportedFunctions.WriteRobotDefaultDynamics))) or (AxesGroup.State.DataEnableSync.EnableSyncReferenceDynamics and (AxesGroup.State.RobotData.RCSupportedFunctions.ReadRobotReferenceDynamics and AxesGroup.State.RobotData.RCSupportedFunctions.WriteRobotReferenceDynamics))  # only data sets the RC supports (spec 5.6.7.1)
 
         # not supported by the RC
         _inSyncFrameOk = (AxesGroup.State.SyncStatePlc.InSync.Frame and AxesGroup.State.SyncStateRc.InSync.Frame or not AxesGroup.State.DataEnableSync.EnableSyncFrame) or (AxesGroup.State.Initialized and (not (AxesGroup.State.RobotData.RCSupportedFunctions.ReadFrameData and AxesGroup.State.RobotData.RCSupportedFunctions.WriteFrameData)))
@@ -5589,6 +5608,8 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
         copy_into(UserData.RCSupportedFunctions, AxesGroup.State.RobotData.RCSupportedFunctions)
 
         UserData.BrakeTestRequired = AxesGroup.State.ConfigurationData.BrakeTestRequired
+        UserData.SafeReferencingRequired = AxesGroup.State.ConfigurationData.SafeReferencingRequired
+        UserData.SafeReferencingRequiredSoon = AxesGroup.State.ConfigurationData.SafeReferencingRequiredSoon
         UserData.PathAccuracyMode = AxesGroup.State.ConfigurationData.PathAccuracyMode
         UserData.AvoidSingularity = AxesGroup.State.ConfigurationData.AvoidSingularity
         UserData.ConstantVelocitySupported = AxesGroup.State.ConfigurationData.ConstantVelocitySupported
@@ -5672,7 +5693,11 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
             # reason of the loss of the initialization (table 7-2): RI error of the RC in the
             # telegram state (16#A1..16#AD), interface reset by the RC (16#80A7) or unknown (16#80A2)
             if AxesGroup.Cyclic.RobToPlc.TelegramState >= TelegramState.ERROR_161_TELEGRAM_CONTROL_MISMATCH_TELEGRAM_STATE and AxesGroup.Cyclic.RobToPlc.TelegramState <= TelegramState.ERROR_173_SERVER_CONNECTION_LOST:
-                self.SetError(ErrorID=AxesGroup.Cyclic.RobToPlc.TelegramState, Overwrite=True)
+                # connection to the communication partner lost (16#8AAD, table 7-2) instead of 16#00AD
+                if AxesGroup.Cyclic.RobToPlc.TelegramState == TelegramState.ERROR_173_SERVER_CONNECTION_LOST:
+                    self.SetError(ErrorID=RobotLibraryErrorIdEnum.ERR_CONNECTION_LOST, Overwrite=True)
+                else:
+                    self.SetError(ErrorID=AxesGroup.Cyclic.RobToPlc.TelegramState, Overwrite=True)
                 # Create log entry
                 self.CreateLogMessagePara1(Timestamp=self.SystemTime, MessageType=MessageType.CMD, Severity=Severity.ERROR, MessageCode=self.ErrorID, MessageText='Initialization lost: RI error {1} of the RC', Para1=TELEGRAM_STATE_TO_STRING(State=AxesGroup.Cyclic.RobToPlc.TelegramState))
             elif AxesGroup.Cyclic.RobToPlc.TelegramState == TelegramState.READY_FOR_INITIALIZATION or AxesGroup.Cyclic.RobToPlc.TelegramState == TelegramState.READY_TO_RESUME:
@@ -5687,6 +5712,24 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
         # Warning for ACR Registers running low
         if AxesGroup.Acyclic.ActiveCommandRegister.CurrentAcrUsagePercent > RobotLibraryParameter.ACR_USAGE_WARNING_LIMIT:
             self.SetWarning(WarningID=RobotLibraryWarningIdEnum.WARN_ACR_FREE_ENTRIES_LOW, Overwrite=True)
+        # invalid state of the robot - more than one command of a sequence is active (table 7-1 /
+        # table 7-4): two while the RA is not blending -> warning 16#7051, more than two -> error 16#8009
+        if AxesGroup.State.Initialized:
+            if MAX(AxesGroup.Acyclic.ActiveCommandRegister.ActivePrimaryCmds, AxesGroup.Acyclic.ActiveCommandRegister.ActiveSecondaryCmds) > 2:
+                self.SetError(ErrorID=RobotLibraryErrorIdEnum.ERR_INVALID_ROBOT_STATE, Overwrite=False)
+                # Create log entry
+                self.CreateLogMessagePara2(Timestamp=self.SystemTime, MessageType=MessageType.CMD, Severity=Severity.ERROR, MessageCode=self.ErrorID, MessageText='Invalid state of the robot: {1} / {2} commands of the primary / secondary sequence active', Para1=DINT_TO_STRING(AxesGroup.Acyclic.ActiveCommandRegister.ActivePrimaryCmds), Para2=DINT_TO_STRING(AxesGroup.Acyclic.ActiveCommandRegister.ActiveSecondaryCmds))
+            elif MAX(AxesGroup.Acyclic.ActiveCommandRegister.ActivePrimaryCmds, AxesGroup.Acyclic.ActiveCommandRegister.ActiveSecondaryCmds) > 1 and (not AxesGroup.Cyclic.RobToPlc.StatusRobotArm.IsBlending):
+                self.SetWarning(WarningID=RobotLibraryWarningIdEnum.WARN_INVALID_ROBOT_STATE_MULTIPLE_CMDS_ACTIVE, Overwrite=False)
+
+        # the optional cyclic data leave no room for a telegram sequence (sequence header 4 bytes,
+        # fragment header 8 bytes and one byte of payload): 16#80A6 (table 7-2); before, no error and the
+        # start-up waited for ever (the RC accepted the telegram number)
+        if (self.Busy or self.Initialized) & ((self.CalculateSequencePayloadMax(AxesGroup=AxesGroup, Direction=ComDirection.PLC_TO_ROB, Sequence=SequenceFlag.PRIMARY_SEQUENCE) < 13) | (self.CalculateSequencePayloadMax(AxesGroup=AxesGroup, Direction=ComDirection.ROB_TO_PLC, Sequence=SequenceFlag.PRIMARY_SEQUENCE) < 13)):
+            if self.ErrorID != RobotLibraryErrorIdEnum.ERR_CYCLIC_DATA_TOO_LARGE_0x80A6:
+                self.SetError(ErrorID=RobotLibraryErrorIdEnum.ERR_CYCLIC_DATA_TOO_LARGE_0x80A6, Overwrite=False)
+                # Create log entry
+                self.CreateLogMessage(Timestamp=self.SystemTime, MessageType=MessageType.CMD, Severity=Severity.ERROR, MessageCode=self.ErrorID, MessageText='The optional cyclic data leave no room for a telegram sequence: increase the telegram length')
 
         # Check ToolData boundary
         if AxesGroup.SystemData.ToolDataMin != 0:
@@ -5696,9 +5739,15 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
         if AxesGroup.SystemData.FrameDataMin != 0 and (not self.HasWarning):
             self.SetWarning(WarningID=RobotLibraryWarningIdEnum.WARN_FRAME_DATA_ARRAY_NOT_START_AT_ZERO, Overwrite=False)
 
+        # Check LoadData boundary
+        # check was missing - LoadData has to start at 0 as well (16#7021, table 7-3)
+        if AxesGroup.SystemData.LoadDataMin != 0 and (not self.HasWarning):
+            self.SetWarning(WarningID=RobotLibraryWarningIdEnum.WARN_LOAD_DATA_ARRAY_NOT_START_AT_ZERO, Overwrite=False)
+
         # Check WorkAreas boundary
+        # WarningID of the work areas (16#7027) instead of the frame data (16#7015)
         if AxesGroup.SystemData.WorkAreasMin != 0 and (not self.HasWarning):
-            self.SetWarning(WarningID=RobotLibraryWarningIdEnum.WARN_FRAME_DATA_ARRAY_NOT_START_AT_ZERO, Overwrite=False)
+            self.SetWarning(WarningID=RobotLibraryWarningIdEnum.WARN_WORK_AREA_ARRAY_NOT_START_AT_ZERO, Overwrite=False)
 
         # Check configuration parameter changed ?
         self.CheckParameterChanged(AxesGroup=AxesGroup)
@@ -5730,6 +5779,9 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
                     SetTimeout(PT=self._timeoutCmd, rTimer=self._timerCmd)
                     # Reset FastStop
                     AxesGroup.Cyclic.PlcToRob.FastStop = 0
+                    # no fatal error of the previous enable
+                    self._fastStopSent = 0
+                    self._fatalError = False
                     # Reset Active command register
                     AxesGroup.Acyclic.ActiveCommandRegister.Reset()
                     # the RC is still initialized from the previous enable (ACR, SEQ/ACK)
@@ -5814,7 +5866,11 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
                     # Check Telegram State error ?
                     # error state seen during the initialization
                     if AxesGroup.Cyclic.RobToPlc.TelegramState >= TelegramState.ERROR_161_TELEGRAM_CONTROL_MISMATCH_TELEGRAM_STATE and AxesGroup.Cyclic.RobToPlc.TelegramState <= TelegramState.ERROR_173_SERVER_CONNECTION_LOST:
-                        self.ErrorID = AxesGroup.Cyclic.RobToPlc.TelegramState
+                        # connection to the communication partner lost (16#8AAD, table 7-2)
+                        if AxesGroup.Cyclic.RobToPlc.TelegramState == TelegramState.ERROR_173_SERVER_CONNECTION_LOST:
+                            self.ErrorID = RobotLibraryErrorIdEnum.ERR_CONNECTION_LOST
+                        else:
+                            self.ErrorID = AxesGroup.Cyclic.RobToPlc.TelegramState
                         self.ErrorAddTxt = trunc_str(CONCAT('_stepCmd = ', DINT_TO_STRING(self._stepCmd)), 40)
                     elif self._initErrorState != TelegramState.UNDEFINED:
                         self.ErrorID = self._initErrorState
@@ -5966,6 +6022,18 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
             case 8:
                 # Initialized stays TRUE while Synchronized (RI state "Synchronized" includes the
                 # initialization); otherwise CheckParameterChanged did not run while synchronized
+                # more than 15 stopping commands (GroupStop, GroupInterrupt) within one cycle: the
+                # half byte FastStop cannot show them to the RC -> fatal error to the RC with the telegram control
+                # CLIENT_ERROR (spec 5.6.6.2, table 5-102), the RobotTask must be reinitialized (16#9001, table 7-2)
+                self._fastStopDelta = DINT_TO_BYTE(BYTE_TO_DINT(AxesGroup.Cyclic.PlcToRob.FastStop) - BYTE_TO_DINT(self._fastStopSent))
+                self._fastStopSent = AxesGroup.Cyclic.PlcToRob.FastStop
+                if self._fastStopDelta > 15 and (not self._fatalError):
+                    self._fatalError = True
+                    self.SetError(ErrorID=RobotLibraryErrorIdEnum.ERR_FATAL_ERROR_REINIT_REQUIRED, Overwrite=True)
+                    # Create log entry
+                    self.CreateLogMessagePara1(Timestamp=self.SystemTime, MessageType=MessageType.CMD, Severity=Severity.FATAL_ERROR, MessageCode=self.ErrorID, MessageText='{1} stopping commands within one cycle (max. 15): fatal error, reinitialize the RobotTask', Para1=BYTE_TO_STRING(self._fastStopDelta))
+                if self._fatalError:
+                    AxesGroup.Cyclic.PlcToRob.Control = ControlHalfByte.CLIENT_ERROR
                 self.Initialized = not self.Error
 
                 # the next line overwrote the error check above

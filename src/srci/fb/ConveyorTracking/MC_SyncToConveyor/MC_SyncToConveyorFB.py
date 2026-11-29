@@ -178,7 +178,8 @@ class MC_SyncToConveyorFB(RobotLibraryBaseEnableFB):
             return CheckParameterValid
 
         # Check ParCmd.FrameNo valid ?
-        if ((self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex) or self.ParCmd.FrameNo > AxesGroup.State.UnifiedFrameIndex:
+        # not limited by the PLC arrays (FrameNo available on the RC)
+        if (self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex:
             # Parameter not valid
             CheckParameterValid = False
 

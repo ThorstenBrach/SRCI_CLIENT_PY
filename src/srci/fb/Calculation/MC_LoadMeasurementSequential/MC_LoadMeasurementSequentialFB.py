@@ -347,6 +347,10 @@ class MC_LoadMeasurementSequentialFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = self.ProcessingMode
+        self._ctxActualSequenceFlag = self.SequenceFlag
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

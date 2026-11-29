@@ -53,7 +53,7 @@ from srci.functions.Convert.TO_STRING.TURN_MODE_TO_STRING import TURN_MODE_TO_ST
 from srci.functions.Convert.TO_STRING.VALID_REAL_TO_STRING import VALID_REAL_TO_STRING
 from srci.iec.conv import BOOL_TO_STRING, BYTE_TO_STRING, DINT_TO_STRING, REAL_TO_STRING, SINT_TO_STRING, UINT_TO_STRING, USINT_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepIsValidReal, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, copy_into, copy_value, trunc_str, wrap
-from srci.types import AbortingMode, AbortingModeEnum, ArmConfigElbow, ArmConfigShoulder, ArmConfigWrist, CmdMessageState, CmdType, DetectionMode, ExecutionMode, MessageType, OriMode, PriorityLevel, RobotLibraryConstants, RobotLibraryErrorIdEnum, SearchHardStopOutCmd, SearchHardStopParCmd, SearchHardStopRecvData, SearchHardStopSendData, SequenceFlag, SequenceFlagEnum, Severity, SystemTime, TurnMode
+from srci.types import AbortingMode, AbortingModeEnum, ArmConfigElbow, ArmConfigShoulder, ArmConfigWrist, CmdMessageState, CmdType, DetectionMode, ExecutionMode, MessageType, OriMode, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, SearchHardStopOutCmd, SearchHardStopParCmd, SearchHardStopRecvData, SearchHardStopSendData, SequenceFlag, SequenceFlagEnum, Severity, SystemTime, TurnMode
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -441,7 +441,8 @@ class MC_SearchHardStopFB(RobotLibraryBaseExecuteFB):
             return CheckParameterValid
 
         # Check ParCmd.ToolNo valid ?
-        if ((self.ParCmd.ToolNo < 0 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex) or self.ParCmd.ToolNo > AxesGroup.State.UnifiedToolIndex:
+        # not limited by the PLC arrays (ToolNo available on the RC)
+        if (self.ParCmd.ToolNo < 0 or self.ParCmd.ToolNo > 254) or self.ParCmd.ToolNo > AxesGroup.State.ConfigurationData.HighestToolIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -457,7 +458,8 @@ class MC_SearchHardStopFB(RobotLibraryBaseExecuteFB):
             return CheckParameterValid
 
         # Check ParCmd.FrameNo valid ?
-        if ((self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex) or self.ParCmd.FrameNo > AxesGroup.State.UnifiedFrameIndex:
+        # not limited by the PLC arrays (FrameNo available on the RC)
+        if (self.ParCmd.FrameNo < 0 or self.ParCmd.FrameNo > 254) or self.ParCmd.FrameNo > AxesGroup.State.ConfigurationData.HighestFrameIndex:
             # Parameter not valid
             CheckParameterValid = False
 
@@ -1086,6 +1088,10 @@ class MC_SearchHardStopFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = ProcessingMode.BUFFERED
+        self._ctxActualSequenceFlag = self.SequenceFlag
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

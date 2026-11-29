@@ -43,7 +43,7 @@ from srci.functions.Convert.TO_STRING.ABORTING_MODE_TO_STRING import ABORTING_MO
 from srci.functions.Convert.TO_STRING.SEQUENCE_FLAG_TO_STRING import SEQUENCE_FLAG_TO_STRING
 from srci.iec.conv import BYTE_TO_STRING, DINT_TO_STRING, UDINT_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, copy_into, copy_value, trunc_str, wrap
-from srci.types import AbortingMode, AbortingModeEnum, CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime, WaitTimeOutCmd, WaitTimeParCmd, WaitTimeRecvData, WaitTimeSendData
+from srci.types import AbortingMode, AbortingModeEnum, CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime, WaitTimeOutCmd, WaitTimeParCmd, WaitTimeRecvData, WaitTimeSendData
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -324,6 +324,10 @@ class MC_WaitTimeFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = ProcessingMode.BUFFERED
+        self._ctxActualSequenceFlag = self.SequenceFlag
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

@@ -46,7 +46,7 @@ from srci.functions.Convert.TO_STRING.ROBOT_AXES_FLAGS_TO_STRING import ROBOT_AX
 from srci.functions.Convert.TO_STRING.SEQUENCE_FLAG_TO_STRING import SEQUENCE_FLAG_TO_STRING
 from srci.iec.conv import DINT_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, bit, copy_into, copy_value, set_bit, trunc_str, wrap
-from srci.types import AbortingMode, AbortingModeEnum, BrakeTestOutCmd, BrakeTestParCmd, BrakeTestRecvData, BrakeTestSendData, CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime
+from srci.types import AbortingMode, AbortingModeEnum, BrakeTestOutCmd, BrakeTestParCmd, BrakeTestRecvData, BrakeTestSendData, CmdMessageState, CmdType, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -356,6 +356,10 @@ class MC_BrakeTestFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = ProcessingMode.BUFFERED
+        self._ctxActualSequenceFlag = self.SequenceFlag
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

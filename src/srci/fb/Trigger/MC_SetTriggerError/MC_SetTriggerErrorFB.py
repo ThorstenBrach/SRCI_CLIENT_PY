@@ -43,7 +43,7 @@ from srci.functions.Convert.TO_STRING.ERROR_TRIGGER_MODE_TO_STRING import ERROR_
 from srci.functions.Convert.TO_STRING.PROCESSING_MODE_TO_STRING import PROCESSING_MODE_TO_STRING
 from srci.iec.conv import BOOL_TO_STRING, DINT_TO_STRING, DWORD_TO_STRING, INT_TO_STRING, SINT_TO_STRING, UDINT_TO_DINT, USINT_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, copy_into, copy_value, st_for_end, trunc_str, type_size, wrap
-from srci.types import CmdMessageState, CmdType, ErrorTriggerMode, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, RobotLibraryParameter, SetTriggerErrorOutCmd, SetTriggerErrorParCmd, SetTriggerErrorRecvData, SetTriggerErrorSendData, Severity, SystemTime
+from srci.types import CmdMessageState, CmdType, ErrorTriggerMode, ExecutionMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, RobotLibraryParameter, SequenceFlag, SequenceFlagEnum, SetTriggerErrorOutCmd, SetTriggerErrorParCmd, SetTriggerErrorRecvData, SetTriggerErrorSendData, Severity, SystemTime
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -426,6 +426,10 @@ class MC_SetTriggerErrorFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = self.ProcessingMode
+        self._ctxActualSequenceFlag = SequenceFlag.NO_SEQUENCE
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

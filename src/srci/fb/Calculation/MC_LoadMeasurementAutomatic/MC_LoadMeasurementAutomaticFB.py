@@ -47,7 +47,7 @@ from srci.functions.Convert.TO_STRING.SEQUENCE_FLAG_TO_STRING import SEQUENCE_FL
 from srci.functions.Convert.TO_STRING.VALID_REAL_TO_STRING import VALID_REAL_TO_STRING
 from srci.iec.conv import BOOL_TO_STRING, DINT_TO_STRING, REAL_TO_STRING
 from srci.iec.rt import ADR, LIMIT, SysDepIsValidReal, SysDepMemCmp, SysDepMemCpy, SysDepMemSet, copy_into, copy_value, trunc_str, wrap
-from srci.types import AbortingMode, AbortingModeEnum, CmdMessageState, CmdType, ExecutionMode, LoadMeasurementAutomaticOutCmd, LoadMeasurementAutomaticParCmd, LoadMeasurementAutomaticRecvData, LoadMeasurementAutomaticSendData, LoadMeasurementMode, MessageType, PriorityLevel, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime
+from srci.types import AbortingMode, AbortingModeEnum, CmdMessageState, CmdType, ExecutionMode, LoadMeasurementAutomaticOutCmd, LoadMeasurementAutomaticParCmd, LoadMeasurementAutomaticRecvData, LoadMeasurementAutomaticSendData, LoadMeasurementMode, MessageType, PriorityLevel, ProcessingMode, ProcessingModeEnum, RobotLibraryConstants, RobotLibraryErrorIdEnum, SequenceFlag, SequenceFlagEnum, Severity, SystemTime
 
 if TYPE_CHECKING:
     from srci.interfaces.IMessageLogger import IMessageLogger
@@ -1139,6 +1139,10 @@ class MC_LoadMeasurementAutomaticFB(RobotLibraryBaseExecuteFB):
         OnExecRun: int = 0
 
         # call base implementation
+        # execution context of the command for the check in the base (spec 5.5.12)
+        self._ctxUsed = True
+        self._ctxActualProcessingMode = ProcessingMode.BUFFERED
+        self._ctxActualSequenceFlag = self.SequenceFlag
         super().OnExecRun(AxesGroup=AxesGroup)
 
         match self._stepCmd:

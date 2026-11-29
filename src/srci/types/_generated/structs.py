@@ -1223,6 +1223,16 @@ class ExchangeConfigurationOutCmd:
     """Cyclic dynamics status bit Decelerating is supported by RC (see chapter 5.5.3.2)"""
     ConstantVelocitySupported: bool = False
     """Cyclic dynamics status bit ConstantVelocity is supported by RC (see chapter 5.5.3.2)"""
+    SafeReferencingRequired: bool = False
+    """
+    Signals that a safe referencing is required (see chapter 6.5.39) [Override: byte 23
+    of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
+    SafeReferencingRequiredSoon: bool = False
+    """
+    Signals that a safe referencing is required soon (see chapter 6.5.39) [Override: 
+    byte 23 of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
     RCWorkingHours: int = 0
     """
     Total system hours of an RA connected to the RC. Must not be modifiable by the user. • 0:
@@ -1320,8 +1330,24 @@ class ExchangeConfigurationRecvData(RspHeader):
     """Working hours of an RA connected to the RC"""
     StatusByte: int = 0
     """Status byte"""
+    StatusByte2: int = 0
+    """
+    Status byte 23 (bit 0 ConstantVelocitySupported, bit 1 SafeReferencingRequired, bit 2
+    SafeReferencingRequiredSoon) [Override: byte 23 of ExchangeConfiguration is a bit
+    field (spec 6.2.1 since V1.5.6)]
+    """
     ConstantVelocitySupported: bool = False
     """Cyclic dynamics status bit ConstantVelocity is supported by RC (see chapter 5.5.3.2)"""
+    SafeReferencingRequired: bool = False
+    """
+    Signals that a safe referencing is required (see chapter 6.5.39) [Override: byte 23
+    of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
+    SafeReferencingRequiredSoon: bool = False
+    """
+    Signals that a safe referencing is required soon (see chapter 6.5.39) [Override: 
+    byte 23 of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
     RCWorkingHours: int = 0
     """
     Total system hours of an RA connected to the RC. Must not be modifiable by the user. • 0:
@@ -2296,10 +2322,16 @@ class MoveApproachDirectParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-407"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-407 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     VelocityCoefficient: float = 1.0
     """
     Factor by which VelocityRate is multiplied to define the velocity for the second segment of the
@@ -2535,10 +2567,16 @@ class MoveApproachLinearParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-389"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-389 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     VelocityCoefficient: float = 1.0
     """
     Factor by which VelocityRate is multiplied to define the velocity for the second segment of the
@@ -2960,10 +2998,16 @@ class MoveCircularAbsoluteParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-346"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-346 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -3216,10 +3260,16 @@ class MoveCircularCamParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-561"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-561 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Index: int = 0
     """Specifies the desired byte address that shall be written"""
     OutputBitmask: int = 0
@@ -3477,10 +3527,16 @@ class MoveCircularRelativeParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-355"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-355 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -3720,10 +3776,16 @@ class MoveDepartDirectParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-416"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-416 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     VelocityCoefficient: float = 1.0
     """
     Factor by which VelocityRate is multiplied to define the velocity for the first segment of the
@@ -3958,10 +4020,16 @@ class MoveDepartLinearParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-398"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-398 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     VelocityCoefficient: float = 1.0
     """
     Factor by which VelocityRate is multiplied to define the velocity for the first segment of the
@@ -4173,10 +4241,16 @@ class MoveDirectCamParCmd:
     defines the time for the movement to reach the target position Error is sent by the RC if the
     time cannot be kept
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-552"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-552 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Index: int = 0
     """Specifies the desired byte address that shall be written"""
     OutputBitmask: int = 0
@@ -4378,10 +4452,16 @@ class MoveDirectOffsetParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement.
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-373"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-373 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -4585,10 +4665,16 @@ class MoveDirectRelativeParCmd:
     defines the time for the movement to reach the target position Error is sent by the RC if the
     time cannot be kept
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-317"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-317 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -4974,10 +5060,16 @@ class MoveLinearCamParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-543"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-543 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Index: int = 0
     """Specifies the desired byte address that shall be written"""
     OutputBitmask: int = 0
@@ -5177,10 +5269,16 @@ class MoveLinearOffsetParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-364"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-364 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -5389,10 +5487,16 @@ class MoveLinearRelativeParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-308"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-308 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -5603,8 +5707,11 @@ class MovePickPlaceDirectParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-450"""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-450 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
     BlendingMode: _e.BlendingMode = _e.BlendingMode.EXACT_STOP
     """
     Parameter which determines the transition behavior at the end of the movement to be sent to the
@@ -5613,8 +5720,11 @@ class MovePickPlaceDirectParCmd:
     """
     BlendingParameter: list[float] = _field(default_factory=lambda: [10.0, 0.0])
     """Additional parameter for the blending mode, to define i.e. velocity limit (%) or blending radius"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     VelocityCoefficient: float = 1.0
     """
     Factor by which VelocityRate is multiplied to define the velocity for the linear segments of the
@@ -5869,8 +5979,11 @@ class MovePickPlaceLinearParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-441"""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-441 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
     BlendingMode: _e.BlendingMode = _e.BlendingMode.EXACT_STOP
     """
     Parameter which determines the transition behavior at the end of the movement to be sent to the
@@ -5879,8 +5992,11 @@ class MovePickPlaceLinearParCmd:
     """
     BlendingParameter: list[float] = _field(default_factory=lambda: [10.0, 0.0])
     """Additional parameter for the blending mode, to define i.e. velocity limit (%) or blending radius"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -6499,10 +6615,16 @@ class MoveDirectAbsoluteParCmd:
     defines the time for the movement to reach the target position Error is sent by the RC if the
     time cannot be kept
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-274"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-274 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -6703,10 +6825,16 @@ class MoveLinearAbsoluteParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-265"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-265 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -10343,10 +10471,16 @@ class SearchHardStopParCmd:
     Parameter to describe how the orientation axes (RX, RY, RZ) will be interpolated during the
     movement
     """
-    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter())
-    """Defines the usage of the config byte inside the position according to Table 6-425"""
-    TurnMode: _e.TurnMode = _e.TurnMode.USE_TURN_NUMBER
-    """Defines the usage of the TurnNumber byte inside the position."""
+    ConfigMode: ArmConfigParameter = _field(default_factory=lambda: ArmConfigParameter(Shoulder=_e.ArmConfigShoulder.SAME, Elbow=_e.ArmConfigElbow.SAME, Wrist=_e.ArmConfigWrist.SAME))
+    """
+    Defines the usage of the config byte inside the position according to Table 6-425 [Override: ST-
+    FIX spec table 6-265: '1: No change (default)' (the library started with 0: Use config)]
+    """
+    TurnMode: _e.TurnMode = _e.TurnMode.FREE
+    """
+    Defines the usage of the TurnNumber byte inside the position. [Override: spec (e.g.
+    table 6-259): '2: Free (default)' (the library started with 0: Use TurnNumber)]
+    """
     Manipulation: bool = False
     """
     Set TRUE to allow manipulation of this move command through superimposing functions. For more
@@ -13817,6 +13951,16 @@ class AxesGroupParameterRobParameter:
     """Cyclic dynamics status bit Decelerating is supported by RC (see chapter 5.5.3.2)"""
     ConstantVelocitySupported: bool = False
     """Cyclic dynamics status bit ConstantVelocity is supported by RC (see chapter 5.5.3.2)"""
+    SafeReferencingRequired: bool = False
+    """
+    Signals that a safe referencing is required (see chapter 6.5.39) [Override: byte 23
+    of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
+    SafeReferencingRequiredSoon: bool = False
+    """
+    Signals that a safe referencing is required soon (see chapter 6.5.39) [Override: 
+    byte 23 of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
     RCWorkingHours: int = 0
     """
     Total system hours of an RA connected to the RC. Must not be modifiable by the user. • 0:
@@ -14502,6 +14646,16 @@ class UserData:
     """TRUE, when RC is restarting. Default: FALSE"""
     BrakeTestRequired: bool = False
     """Signals that a brake test is required in the defined monitoring time (see chapter 6.5.27)."""
+    SafeReferencingRequired: bool = False
+    """
+    Signals that a safe referencing is required (see chapter 6.5.39) [Override: byte 23
+    of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
+    SafeReferencingRequiredSoon: bool = False
+    """
+    Signals that a safe referencing is required soon (see chapter 6.5.39) [Override: 
+    byte 23 of ExchangeConfiguration (spec 6.2.1 since V1.5.6)]
+    """
     Enabled: bool = False
     """RA power state. Default: FALSE"""
     Idle: bool = False
@@ -16771,6 +16925,8 @@ ExchangeConfigurationOutCmd._IEC_FIELDS_ = (
     _iec.IecField('AcceleratingSupported', _iec.BOOL),
     _iec.IecField('DecceleratingSupported', _iec.BOOL),
     _iec.IecField('ConstantVelocitySupported', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequired', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequiredSoon', _iec.BOOL),
     _iec.IecField('RCWorkingHours', _iec.UDINT),
     _iec.IecField('NumberOfServerLogs', _iec.UINT),
 )
@@ -16803,7 +16959,10 @@ ExchangeConfigurationRecvData._IEC_FIELDS_ = RspHeader._IEC_FIELDS_ + (
     _iec.IecField('ChangeIndexWorkArea', _iec.USINT),
     _iec.IecField('RAWorkingHours', _iec.UDINT),
     _iec.IecField('StatusByte', _iec.BYTE),
+    _iec.IecField('StatusByte2', _iec.BYTE),
     _iec.IecField('ConstantVelocitySupported', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequired', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequiredSoon', _iec.BOOL),
     _iec.IecField('RCWorkingHours', _iec.UDINT),
     _iec.IecField('NumberOfServerLogs', _iec.UINT),
 )
@@ -20148,6 +20307,8 @@ AxesGroupParameterRobParameter._IEC_FIELDS_ = (
     _iec.IecField('AcceleratingSupported', _iec.BOOL),
     _iec.IecField('DecceleratingSupported', _iec.BOOL),
     _iec.IecField('ConstantVelocitySupported', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequired', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequiredSoon', _iec.BOOL),
     _iec.IecField('RCWorkingHours', _iec.UDINT),
 )
 AxesGroupParameter._IEC_FIELDS_ = (
@@ -20421,6 +20582,8 @@ UserData._IEC_FIELDS_ = (
     _iec.IecField('ErrorPending', _iec.BOOL),
     _iec.IecField('RestartInProgress', _iec.BOOL),
     _iec.IecField('BrakeTestRequired', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequired', _iec.BOOL),
+    _iec.IecField('SafeReferencingRequiredSoon', _iec.BOOL),
     _iec.IecField('Enabled', _iec.BOOL),
     _iec.IecField('Idle', _iec.BOOL),
     _iec.IecField('Executing', _iec.BOOL),

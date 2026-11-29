@@ -495,7 +495,7 @@ class MC_ExchangeConfigurationFB(RobotLibraryBaseEnableFB):
     def OnApplyOutCmd(self, *, State: CmdMessageState = CmdMessageState.EMPTY) -> None:  # PROTECTED
         if State == CmdMessageState.EMPTY:
             # Reset command outputs
-            SysDepMemSet(pDest=ADR(self, 'OutCmd', _iec.StructType(ExchangeConfigurationOutCmd)), Value=0, DataLen=36)
+            SysDepMemSet(pDest=ADR(self, 'OutCmd', _iec.StructType(ExchangeConfigurationOutCmd)), Value=0, DataLen=38)
 
         if State == CmdMessageState.ACTIVE or True:
             # Update command outputs
@@ -519,6 +519,8 @@ class MC_ExchangeConfigurationFB(RobotLibraryBaseEnableFB):
             self.OutCmd.AcceleratingSupported = bit(self._response.StatusByte, 6)
             self.OutCmd.DecceleratingSupported = bit(self._response.StatusByte, 7)
             self.OutCmd.ConstantVelocitySupported = self._response.ConstantVelocitySupported
+            self.OutCmd.SafeReferencingRequired = self._response.SafeReferencingRequired
+            self.OutCmd.SafeReferencingRequiredSoon = self._response.SafeReferencingRequiredSoon
             self.OutCmd.RCWorkingHours = self._response.RCWorkingHours
 
         self.OutCmd.NumberOfServerLogs = self._response.NumberOfServerLogs
@@ -643,7 +645,7 @@ class MC_ExchangeConfigurationFB(RobotLibraryBaseEnableFB):
                         # set busy flag
                         self.Busy = True
                         # Reset command outputs
-                        SysDepMemSet(pDest=ADR(self, 'OutCmd', _iec.StructType(ExchangeConfigurationOutCmd)), Value=0, DataLen=36)
+                        SysDepMemSet(pDest=ADR(self, 'OutCmd', _iec.StructType(ExchangeConfigurationOutCmd)), Value=0, DataLen=38)
                         # apply command parameter
                         copy_into(self._parCmd, self.ParCmd)
                         # init parameter sequence
@@ -757,7 +759,7 @@ class MC_ExchangeConfigurationFB(RobotLibraryBaseEnableFB):
         ResponseData.PayloadPtr = super().ParseResponsePayload(ResponseData=ResponseData, Timestamp=Timestamp)
 
         # missing (trailing zero) bytes of the payload are 0, no values of the previous response
-        SysDepMemSet(pDest=ADR(self, '_response', _iec.StructType(ExchangeConfigurationRecvData)), Value=0, DataLen=37)
+        SysDepMemSet(pDest=ADR(self, '_response', _iec.StructType(ExchangeConfigurationRecvData)), Value=0, DataLen=40)
 
         # copy parsed header to response
         self._response.ParSeq = self._rspHeader.ParSeq
@@ -873,7 +875,10 @@ class MC_ExchangeConfigurationFB(RobotLibraryBaseEnableFB):
         # Check payload remaining ?
         if ResponseData.IsPayloadRemaining:
             # Get Response.ConstantVelocitySupported
-            self._response.ConstantVelocitySupported = ResponseData.GetBool()
+            self._response.StatusByte2 = ResponseData.GetByte()  # byte 23 is a bit field
+            self._response.ConstantVelocitySupported = bit(self._response.StatusByte2, 0)
+            self._response.SafeReferencingRequired = bit(self._response.StatusByte2, 1)
+            self._response.SafeReferencingRequiredSoon = bit(self._response.StatusByte2, 2)
             # inc parameter counter
             _parameterCnt = _parameterCnt + 1
 
@@ -1075,6 +1080,8 @@ class MC_ExchangeConfigurationFB(RobotLibraryBaseEnableFB):
         ParameterCnt = ParameterCnt - 1
         # Create log entry for ConstantVelocitySupported
         self.CreateLogMessagePara1(Timestamp=Timestamp, MessageType=MessageType.CMD, Severity=Severity.DEBUG, MessageCode=0, MessageText='Response.ConstantVelocitySupported = {1}', Para1=BOOL_TO_STRING(self._response.ConstantVelocitySupported))
+        # log entries for SafeReferencingRequired / SafeReferencingRequiredSoon (byte 23)
+        self.CreateLogMessagePara2(Timestamp=Timestamp, MessageType=MessageType.CMD, Severity=Severity.DEBUG, MessageCode=0, MessageText='Response.SafeReferencingRequired = {1}, SafeReferencingRequiredSoon = {2}', Para1=BOOL_TO_STRING(self._response.SafeReferencingRequired), Para2=BOOL_TO_STRING(self._response.SafeReferencingRequiredSoon))
 
         # Return if no parameter is remaining...
         if ParameterCnt == 0:
