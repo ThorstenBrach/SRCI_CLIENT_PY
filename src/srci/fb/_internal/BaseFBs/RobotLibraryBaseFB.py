@@ -194,7 +194,7 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
             self.OnOnlineChange(AxesGroup=self.AxesGroup)
         # Error follows ErrorID in the same cycle, and with Error the other state outputs
         # are reset (Busy/Active/Done/CommandAborted exclusive, spec table 5-45)
-        self.Error = self.ErrorID != RobotLibraryConstants.OK
+        self.Error = self.HasError
         if self.Error:
             self.OnUpdateStateFlags(State=CmdMessageState.ERROR)
 
@@ -204,6 +204,12 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         if Timestamp is None:
             Timestamp = SystemTime()
         CallBack: int = 0
+
+        # a response for a command the block has already left (Reset after Done / Error, e.g. an
+        # error of the client) is ignored; before, a late response (also 16#8617 of the reset of the register)
+        # set ErrorID of a block that was idle again
+        if self._uniqueID == 0:
+            return CallBack
 
         # Create log entry
         self.CreateLogMessagePara2(Timestamp=Timestamp, MessageType=MessageType.CMD, Severity=Severity.DEBUG, MessageCode=0, MessageText='Callback reveiced in FB {1} <{2}>', Para1=self.MyType, Para2=self.Name)
@@ -217,7 +223,7 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         self._responseReceived = True
         # Error follows ErrorID in the same cycle, and with Error the other state outputs
         # are reset (Busy/Active/Done/CommandAborted exclusive, spec table 5-45)
-        self.Error = self.ErrorID != RobotLibraryConstants.OK
+        self.Error = self.HasError
         if self.Error:
             self.OnUpdateStateFlags(State=CmdMessageState.ERROR)
         return CallBack
@@ -279,7 +285,7 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         self.WarningIdEnum = RobotLibraryWarningIdEnum(self.WarningID)
         self.InfoIdEnum = RobotLibraryInfoIdEnum(self.InfoID)
 
-        self.Error = self.ErrorID != RobotLibraryConstants.OK
+        self.Error = self.HasError
 
         self.InternalLogger = AxesGroup.MessageLog
         self.ExternalLogger = AxesGroup.MessageLog.ExternalLogger
