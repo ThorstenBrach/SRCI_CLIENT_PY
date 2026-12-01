@@ -195,6 +195,7 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         # Error follows ErrorID in the same cycle, and with Error the other state outputs
         # are reset (Busy/Active/Done/CommandAborted exclusive, spec table 5-45)
         self.Error = self.HasError
+
         if self.Error:
             self.OnUpdateStateFlags(State=CmdMessageState.ERROR)
 
@@ -224,6 +225,7 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         # Error follows ErrorID in the same cycle, and with Error the other state outputs
         # are reset (Busy/Active/Done/CommandAborted exclusive, spec table 5-45)
         self.Error = self.HasError
+
         if self.Error:
             self.OnUpdateStateFlags(State=CmdMessageState.ERROR)
         return CallBack
@@ -299,6 +301,7 @@ class RobotLibraryBaseFB(RobotLibraryLogFB):
         # the user defined command name belongs into the message text (spec 5.5.11,
         # table 5-47 "[Robot] [Client] [MoveLinAbs] [MoveToP1] [text]")
         self._messageSource = self.MyType
+
         if self.Name != '':
             self._messageSource = trunc_str(CONCAT(self.MyType, CONCAT(' [', CONCAT(self.Name, ']'))), 80)
 

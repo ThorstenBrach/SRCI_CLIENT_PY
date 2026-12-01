@@ -22,7 +22,7 @@
 
 """SRCI enumerations - generated from the PLC library, DO NOT EDIT.
 
-Source: third_party/robotlibrary/RobotLibrary.xml (sha256 17c0dd027aaf7974)
+Source: third_party/robotlibrary/RobotLibrary.xml (sha256 48d72c2d68dcbbaa)
 Regenerate with ``python -m tools.plcopen_gen``.
 """
 # ruff: noqa
@@ -117,6 +117,7 @@ __all__ = [
     'TriggerModeMeasurement',
     'TriggerReactionMode',
     'TurnMode',
+    'TurnModeEnum',
     'UnitLimitAxis',
     'UnitType',
     'WorkAreaReactionMode',
@@ -3520,4 +3521,5 @@ LogLevelEnum = Severity
 MessageLevelEnum = MessageLevel
 AbortingModeEnum = AbortingMode
 ProcessingModeEnum = ProcessingMode
+TurnModeEnum = TurnMode
 AreaTypeEnum = AreaType
