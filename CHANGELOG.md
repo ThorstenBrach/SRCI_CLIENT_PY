@@ -3,12 +3,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
-The version follows the SRCI profile: 1.5.x is the client for the profile V1.5 (specification
-V1.5.9); the last digit counts the releases of the client.
+The version is the version of the PLC library the client is generated from (1.5.8 = RobotLibrary
+V1.5.8.0, profile V1.5, specification V1.5.9); releases of the Python part only count a fourth
+digit (1.5.8.1, ...). Up to 1.5.2 the last digit counted the releases of the client.
 
-## [Unreleased]
+## [1.5.8] - 2026-12-01
 
-Follows the PLC library 1.5.8.0 (in development).
+From this release on the version is the version of the PLC library the client is generated from
+(1.5.8 = RobotLibrary V1.5.8.0); releases of the Python part only count a fourth digit (1.5.8.1, ...).
+1.5.3 ... 1.5.7 are left out.
+
+Generated from the PLC library 1.5.8.0.
 
 ### Changed (behaviour - please check your programs)
 - Motion commands start with `ConfigMode` SAME (shoulder, elbow, wrist) and `TurnMode` FREE, the
