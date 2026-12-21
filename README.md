@@ -1,6 +1,9 @@
 [![build](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/build.yml/badge.svg)](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/ThorstenBrach/SRCI_CLIENT_PY?include_prereleases&label=release)](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/releases)
 [![PyPI](https://img.shields.io/pypi/v/srci-client)](https://pypi.org/project/srci-client/)
-[![create release](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/release.yml/badge.svg)](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![SRCI V1.5.9](https://img.shields.io/badge/SRCI_specification-V1.5.9-informational)
+![Platforms](https://img.shields.io/badge/platforms-Windows_%7C_Linux-lightgrey)
 [![Documentation: Wiki](https://img.shields.io/badge/documentation-wiki-2ea44f?logo=github)](https://github.com/ThorstenBrach/SRCI/wiki)
 
 # Standard Robot Command Interface (SRCI) – Python client
