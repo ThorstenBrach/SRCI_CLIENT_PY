@@ -1,6 +1,7 @@
 [![build](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/build.yml/badge.svg)](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/build.yml)
 [![PyPI](https://img.shields.io/pypi/v/srci-client)](https://pypi.org/project/srci-client/)
 [![create release](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/release.yml/badge.svg)](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/actions/workflows/release.yml)
+[![Documentation: Wiki](https://img.shields.io/badge/documentation-wiki-2ea44f?logo=github)](https://github.com/ThorstenBrach/SRCI/wiki)
 
 # Standard Robot Command Interface (SRCI) – Python client
 
@@ -16,7 +17,7 @@ More information about SRCI :
 
 👉 General Info : https://www.profibus.com/technologies/robotics-srci
 
-👉 PLC library and Wiki : https://github.com/ThorstenBrach/SRCI/wiki
+👉 Documentation (Wiki) : https://github.com/ThorstenBrach/SRCI/wiki
 
 # Status
 
@@ -26,6 +27,16 @@ First tests with a real robot were successful: a JAKA MiniCobo (SRCI 1.1, profil
 
 Despite this progress, the software is still some way off from being ready for practical use.
 Tests with further robots and further optimizations are required to ensure the functionality.
+
+# Documentation
+
+The user manual is the **[SRCI Wiki](https://github.com/ThorstenBrach/SRCI/wiki)**. It applies to the PLC library and to the clients generated from it, the function blocks, parameters and data types have the same names in Python:
+
+* [Architecture](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-Architecture), [RobotTask](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-RobotTask) and [behavior of the function blocks](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-FunctionBlockBehavior)
+* [Profiles](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-Profiles), [operation modes](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-OperationModes), [positions and frames](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-PositionsAndFrames), [motion parameters](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-MotionParameters)
+* [Diagnostics](https://github.com/ThorstenBrach/SRCI/wiki/Concepts-Diagnostics) and the [TCP/IP bridge](https://github.com/ThorstenBrach/SRCI/wiki/Bridge-TcpIp)
+
+How to use the Python API is described below and in the READMEs of the [examples](https://github.com/ThorstenBrach/SRCI_CLIENT_PY/tree/main/examples).
 
 # Software delivery
 
