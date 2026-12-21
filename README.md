@@ -8,18 +8,15 @@
 
 # Standard Robot Command Interface (SRCI) – Python client
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/ThorstenBrach/SRCI/images/SRCI_Wordmark_dark.png">
-    <img src="https://raw.githubusercontent.com/wiki/ThorstenBrach/SRCI/images/SRCI_Wordmark_light.png" width="470" alt="SRCI - Standard Robot Command Interface">
-  </picture>
-</p>
+<img src="https://raw.githubusercontent.com/wiki/ThorstenBrach/SRCI/images/SRCI_Logo.png" align="left" width="170" alt="SRCI">
 
 **This is an open Python client implementation of the SRCI interface, based on SRCI specification V1.5.9 (Dec 2024).**
 
 The Standard Robot Command Interface (SRCI) is an open, manufacturer-independent standard, designed to enable seamless integration and control of robots in PLC-based automation environments. It provides a consistent communication framework that simplifies the programming and operation of industrial and collaborative robots — regardless of the specific PLC or robot brand involved.
 
 This library brings the SRCI client to Python. Function blocks, parameters, outputs and error IDs are the same as in the open SRCI PLC library for Codesys and TwinCAT ([ThorstenBrach/SRCI](https://github.com/ThorstenBrach/SRCI_CLIENT_PLC)), so programs and know-how can be transferred between PLC and Python.
+
+<br clear="all">
 
 More information about SRCI :
 
