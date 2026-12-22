@@ -7,6 +7,13 @@ The version is the version of the PLC library the client is generated from (1.5.
 V1.5.8.0, profile V1.5, specification V1.5.9); releases of the Python part only count a fourth
 digit (1.5.8.1, ...). Up to 1.5.2 the last digit counted the releases of the client.
 
+## [Unreleased]
+
+### Fixed
+- A deleted RobotTask (`MC_RobotTaskFB`, `RobotProgram`) releases its telegram buffers: a new RobotTask on
+  the same buffers was rejected with 16#8008, after 16 instances a real double access was no longer found,
+  and the buffers stayed in memory.
+
 ## [1.5.8] - 2026-12-01
 
 From this release on the version is the version of the PLC library the client is generated from

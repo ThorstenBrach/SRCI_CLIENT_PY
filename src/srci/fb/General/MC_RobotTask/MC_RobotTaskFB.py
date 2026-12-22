@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Any
 
 from srci.types import iec as _iec
 import srci.types as _T
+import weakref
 from srci.fb.Additional.MC_ExchangeConfiguration.MC_ExchangeConfigurationFB import MC_ExchangeConfigurationFB
 from srci.fb.General.MC_RobotTask.MC_RobotTaskFB_Telegram import MC_RobotTaskFB_Telegram
 from srci.fb.Read.MC_ReadFrameData.MC_ReadFrameDataFB import MC_ReadFrameDataFB
@@ -408,6 +409,20 @@ class MC_RobotTaskFB(MC_RobotTaskFB_Telegram, RobotLibraryLogFB):
         self._HandleInvalidFrames__lastInvalidFrames: int = 0
         # VAR_INST of HandleLifeSign
         self._HandleLifeSign__first: bool = True
+
+    def __init__(self) -> None:
+        super().__init__()
+        # Python only: an instance can be deleted (no reference to self, it would keep the instance alive)
+        weakref.finalize(self, self._finalize_, self._peripheryOwner, self._peripheryInAdr, self._peripheryOutAdr, self._instanceId).atexit = False
+
+    @staticmethod
+    def _finalize_(_peripheryOwner: Any, _peripheryInAdr: Any, _peripheryOutAdr: Any, _instanceId: Any) -> None:
+        """Releases the telegram buffers: another RobotTask can use them (otherwise 16#8008)"""
+        for _idx in range(1, len(_peripheryOwner) + 1):
+            if _peripheryOwner[_idx] == _instanceId:
+                _peripheryInAdr[_idx] = None
+                _peripheryOutAdr[_idx] = None
+                _peripheryOwner[_idx] = 0
 
     def __call__(self, *, Enable: bool | None = None, RobotName: str | None = None, SystemTime: SystemTime | None = None, OnlineChange: bool | None = None, AxesGroupID: int | None = None, ParCfg: RobotTaskParCfg | None = None, RobotInData: list[int] | bytearray | None = None, RobotOutData: list[int] | bytearray | None = None, UserData: UserData | None = None, ToolData: list[Tool] | None = None, FrameData: list[Frame] | None = None, LoadData: list[Load] | None = None, WorkAreas: list[RobotWorkArea] | None = None, SWLimits: SWLimits | None = None, DefaultDynamics: DefaultDynamics | None = None, ReferenceDynamics: ReferenceDynamics | None = None, SystemLog: list[str] | None = None, MessageLog: list[AlarmMessage] | None = None, AxesGroup: AxesGroup | None = None, InternalLogger: IMessageLogger | None = None, ExternalLogger: IMessageLogger | None = None, LogLevel: Severity | None = None) -> None:
         if Enable is not None:
