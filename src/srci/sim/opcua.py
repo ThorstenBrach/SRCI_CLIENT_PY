@@ -41,16 +41,24 @@ from collections.abc import Callable
 from types import TracebackType
 from typing import Any, Self
 
-from srci.transport.opcua import load_asyncua
+from srci.transport.opcua import data_value_writer, load_asyncua
 from srci.transport.opcua_config import OpcUaConfig, OpcUaDirection, expand_nodes
 
-__all__ = ["OpcUaRcSimulator"]
+__all__ = ["OpcUaRcSimulator", "add_variable"]
 
 Handler = Callable[[bytes], bytes | bytearray]
 
 NAMESPACE = "urn:srci:rc-simulator"
 OUT_NAME = "SRCI.PlcToRob"
 IN_NAME = "SRCI.RobToPlc"
+
+
+def add_variable(folder: Any, node_id: str, name: str, value: Any) -> Any:
+    """Add a variable with the NodeId string ``node_id``; the method has another name from asyncua 3 on."""
+    ua = load_asyncua().ua
+    parsed = ua.NodeId.from_string(node_id)
+    add = getattr(folder, "add_variable_with_id", None) or folder.add_variable
+    return add(parsed, ua.QualifiedName(name, parsed.NamespaceIndex), value)
 
 
 class OpcUaRcSimulator:
@@ -166,9 +174,9 @@ class OpcUaRcSimulator:
         if self.per_byte:
             self._add_byte_nodes(folder)
         else:
-            self._out = folder.add_variable(self.out_node, OUT_NAME, self._variant(bytes(self.request_size)))
+            self._out = add_variable(folder, self.out_node, OUT_NAME, self._variant(bytes(self.request_size)))
             self._out.set_writable()
-            self._in = folder.add_variable(self.in_node, IN_NAME, self._variant(bytes(self.response_size)))
+            self._in = add_variable(folder, self.in_node, IN_NAME, self._variant(bytes(self.response_size)))
         server.start()
         self._server = server
         self._thread.start()
@@ -217,11 +225,11 @@ class OpcUaRcSimulator:
         rob_to_plc = folder.add_folder(idx, IN_NAME)
         self._out_bytes = []
         for node_id in expand_nodes(self.out_template, self.request_size):
-            node = plc_to_rob.add_variable(node_id, node_id.split(".")[-1], self._scalar(0))
+            node = add_variable(plc_to_rob, node_id, node_id.split(".")[-1], self._scalar(0))
             node.set_writable()
             self._out_bytes.append(node)
         self._in_bytes = [
-            rob_to_plc.add_variable(node_id, node_id.split(".")[-1], self._scalar(0))
+            add_variable(rob_to_plc, node_id, node_id.split(".")[-1], self._scalar(0))
             for node_id in expand_nodes(self.in_template, self.response_size)
         ]
 
@@ -250,7 +258,8 @@ class OpcUaRcSimulator:
 
             self._server.tloop.post(write_all())
         else:
-            self._in.write_value(ua.DataValue(self._variant(answer)))
+            write = getattr(self._in, data_value_writer(self._in, "write_value"))
+            write(ua.DataValue(self._variant(answer)))
 
     def _run(self) -> None:
         next_cycle = time.monotonic()

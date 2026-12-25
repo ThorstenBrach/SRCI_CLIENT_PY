@@ -92,6 +92,16 @@ def load_asyncua() -> Any:
     return module
 
 
+def data_value_writer(target: Any, name: str) -> str:
+    """Name of the method of a node (``write_value``) or client (``write_values``) that takes a DataValue.
+
+    From asyncua 3 on these methods take python values only and add a timestamp, which some servers reject;
+    ``write_data_value`` and ``write_data_values`` send the DataValue as it is.
+    """
+    new_name = name.replace("write_value", "write_data_value")
+    return new_name if hasattr(target, new_name) else name
+
+
 @dataclass(frozen=True)
 class OpcUaNodeInfo:
     """A variable of an OPC UA server (result of :func:`browse`)."""
@@ -328,7 +338,7 @@ class OpcUaTransport(Transport):
         """Node, encoding and variant type of a telegram node; checks type and length."""
         ua = self._ua
         try:
-            node = client.get_node(node_id)
+            node = client.get_node(ua.NodeId.from_string(node_id))
             value = node.read_data_value().Value
         except Exception as exc:
             raise TransportConnectError(f"{name} {node_id!r}: {_text(exc)}") from exc
@@ -378,7 +388,7 @@ class OpcUaTransport(Transport):
         """Nodes of a direction with one node per byte; checks that every node is a number."""
         ua = self._ua
         try:
-            nodes = [client.get_node(node_id) for node_id in node_ids]
+            nodes = [client.get_node(ua.NodeId.from_string(node_id)) for node_id in node_ids]
             values = self._read_data_values(client, nodes, chunk)
         except Exception as exc:
             raise TransportConnectError(f"{name}: {_text(exc)}") from exc
@@ -392,7 +402,7 @@ class OpcUaTransport(Transport):
             vtype = value.VariantType if value is not None else None
             if vtype is None or vtype == ua.VariantType.Null:
                 try:
-                    vtype = client.get_node(node_id).read_data_type_as_variant_type()
+                    vtype = client.get_node(ua.NodeId.from_string(node_id)).read_data_type_as_variant_type()
                 except Exception as exc:
                     raise TransportConnectError(
                         f"{name} {node_id!r}: data type unknown: {_text(exc)}"
@@ -519,7 +529,8 @@ class OpcUaTransport(Transport):
                 vtype = channel.variants[i]
                 value: Any = float(data[i]) if vtype.name in _FLOAT_TYPES else data[i]
                 values.append(ua.DataValue(ua.Variant(value, vtype)))
-            self._client.write_values([channel.nodes[i] for i in part], values)
+            write = getattr(self._client, data_value_writer(self._client, "write_values"))
+            write([channel.nodes[i] for i in part], values)
 
     def _read_bytes(self, channel: _ByteNodes) -> bytes:
         data = bytearray()
@@ -539,7 +550,7 @@ class OpcUaTransport(Transport):
             if self._out_bytes is not None:
                 self._write_bytes(self._out_bytes, out)
             else:
-                self._out.write_value(self._encode(out))
+                getattr(self._out, data_value_writer(self._out, "write_value"))(self._encode(out))
             if self._in_bytes is not None:
                 return self._read_bytes(self._in_bytes)
             value = self._in.read_value()
@@ -592,7 +603,7 @@ def browse(
         raise TransportConnectError(f"cannot connect to {endpoint}: {_text(exc)}") from exc
     result: list[OpcUaNodeInfo] = []
     try:
-        root = client.get_node(start) if start else client.nodes.objects
+        root = client.get_node(ua.NodeId.from_string(start)) if start else client.nodes.objects
         todo: list[tuple[Any, str, int]] = [(root, start or "Objects", 0)]
         seen: set[str] = set()
         while todo and len(result) < max_nodes:

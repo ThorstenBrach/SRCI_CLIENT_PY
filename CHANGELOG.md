@@ -10,6 +10,8 @@ digit (1.5.8.1, ...). Up to 1.5.2 the last digit counted the releases of the cli
 ## [Unreleased]
 
 ### Fixed
+- OPC UA works with asyncua 3 (released on 2026-12-21); before, `OpcUaTransport` could not connect.
+  asyncua 1.1 and 2 still work.
 - A deleted RobotTask (`MC_RobotTaskFB`, `RobotProgram`) releases its telegram buffers: a new RobotTask on
   the same buffers was rejected with 16#8008, after 16 instances a real double access was no longer found,
   and the buffers stayed in memory.
