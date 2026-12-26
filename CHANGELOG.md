@@ -9,6 +9,10 @@ digit (1.5.8.1, ...). Up to 1.5.2 the last digit counted the releases of the cli
 
 ## [Unreleased]
 
+## [1.5.8.1] - 2026-12-26
+
+Corrections of the Python client; the PLC library 1.5.8.0 is unchanged.
+
 ### Fixed
 - OPC UA works with asyncua 3 (released on 2026-12-21); before, `OpcUaTransport` could not connect.
   asyncua 1.1 and 2 still work.
